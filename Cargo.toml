@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+
+members = [
+  "shared",
+  "lambda/create_link",
+  "lambda/get_links",
+  "lambda/visit_link",
+  "lambda/process_analytics",
+]
