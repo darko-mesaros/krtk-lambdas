@@ -320,6 +320,28 @@ impl UrlShortener {
         }
     }
 
+    // Delete a URL by its LinkId
+    pub async fn delete_url(
+        &self,
+        link_id: &str,
+    ) -> Result<(), String> {
+        let result = self
+            .dynamodb_client
+            .delete_item()
+            .table_name(&self.dynamodb_urls_table)
+            .key("LinkId", AttributeValue::S(link_id.to_string()))
+            .send()
+            .await;
+
+        match result {
+            Err(e) => {
+                let generic_err_msg = format!("Error deleting URL: {:?}", e);
+                Err(generic_err_msg)
+            }
+            Ok(_) => Ok(()),
+        }
+    }
+
     pub async fn list_urls(
         &self,
         last_evaluated_id: Option<&str>,

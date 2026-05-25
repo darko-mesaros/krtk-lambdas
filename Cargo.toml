@@ -6,5 +6,6 @@ members = [
   "lambda/create_link",
   "lambda/get_links",
   "lambda/visit_link",
+  "lambda/delete_link",
   "lambda/process_analytics",
 ]

@@ -857,6 +857,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "delete_link"
+version = "0.1.0"
+dependencies = [
+ "aws-config",
+ "aws-sdk-dynamodb",
+ "lambda_http 0.13.0",
+ "serde_json",
+ "shared",
+ "tokio",
+]
+
+[[package]]
 name = "deranged"
 version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
