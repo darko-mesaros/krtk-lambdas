@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use aws_sdk_dynamodb::operation::delete_item::DeleteItemError;
 use aws_sdk_dynamodb::operation::put_item::PutItemError;
 use aws_sdk_dynamodb::types::{AttributeValue, ReturnValue};
 use aws_sdk_dynamodb::Client;
@@ -330,14 +331,29 @@ impl UrlShortener {
             .delete_item()
             .table_name(&self.dynamodb_urls_table)
             .key("LinkId", AttributeValue::S(link_id.to_string()))
+            .condition_expression("attribute_exists(LinkId)")
             .send()
             .await;
 
         match result {
-            Err(e) => {
-                let generic_err_msg = format!("Error deleting URL: {:?}", e);
-                Err(generic_err_msg)
-            }
+            Err(e) => match e {
+                SdkError::ServiceError(err) => {
+                    match err.err() {
+                        DeleteItemError::ConditionalCheckFailedException(e) => {
+                            tracing::error!("Link not found for deletion {:?}", e);
+                            Err("Link not found".to_string())
+                        },
+                        other_error => {
+                            tracing::error!("Error deleting link {:?}", &other_error);
+                            Err(format!("Error deleting link - Service Error: {:?}", other_error))
+                        }
+                    }
+                },
+                other_sdk_error => {
+                    tracing::error!("Error deleting link {:?}", &other_sdk_error);
+                    Err(format!("Error deleting link - SDK Error: {:?}", other_sdk_error))
+                }
+            },
             Ok(_) => Ok(()),
         }
     }

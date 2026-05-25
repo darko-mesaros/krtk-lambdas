@@ -3,6 +3,7 @@ use lambda_http::{run, service_fn, tracing, Error, IntoResponse, Request, Reques
 
 use shared::core::UrlShortener;
 use shared::response::{empty_response, html_response, json_response};
+use shared::templates::{ErrorPopup, Template};
 
 use std::env;
 
@@ -31,6 +32,26 @@ async fn function_handler(
             html_response(&StatusCode::OK, String::new())
         }
         Ok(()) => json_response(&StatusCode::OK, &serde_json::json!({"message": "Link deleted"})),
+        Err(ref e) if e == "Link not found" && htmx_request.is_some() => {
+            tracing::error!("Failed to delete link: {:?}", e);
+            let error_html = ErrorPopup {
+                message: e.clone(),
+            };
+            let body = error_html.render()?;
+            html_response(&StatusCode::OK, body)
+        }
+        Err(ref e) if e == "Link not found" => {
+            tracing::error!("Failed to delete link: {:?}", e);
+            json_response(&StatusCode::NOT_FOUND, &serde_json::json!({"error": "Link not found"}))
+        }
+        Err(e) if htmx_request.is_some() => {
+            tracing::error!("Failed to delete link: {:?}", e);
+            let error_html = ErrorPopup {
+                message: e,
+            };
+            let body = error_html.render()?;
+            html_response(&StatusCode::OK, body)
+        }
         Err(e) => {
             tracing::error!("Failed to delete link: {:?}", e);
             empty_response(&StatusCode::INTERNAL_SERVER_ERROR)
